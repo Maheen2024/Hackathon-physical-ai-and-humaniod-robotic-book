@@ -1,0 +1,650 @@
+openapi: 3.0.0
+info:
+  title: Physical AI & Humanoid Robotics Textbook API
+  description: API for the Physical AI & Humanoid Robotics textbook platform
+  version: 1.0.0
+  contact:
+    name: Textbook Platform Team
+    email: textbook@example.com
+
+servers:
+  - url: https://api.textbook.example.com
+    description: Production server
+  - url: https://staging-api.textbook.example.com
+    description: Staging server
+
+paths:
+  /auth/register:
+    post:
+      summary: Register a new user
+      description: Creates a new user account with profile information
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - name
+                - skill_level
+                - hardware_profile
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: User's email address
+                password:
+                  type: string
+                  format: password
+                  description: User's password
+                name:
+                  type: string
+                  description: User's full name
+                skill_level:
+                  type: string
+                  enum: [beginner, intermediate, advanced]
+                  description: User's self-assessed skill level
+                hardware_profile:
+                  type: object
+                  description: User's hardware capabilities
+                  properties:
+                    ros_version:
+                      type: string
+                      description: ROS version user has access to
+                    simulator:
+                      type: string
+                      enum: [gazebo, unity, none]
+                      description: Simulator available to user
+                    isaac_version:
+                      type: string
+                      description: NVIDIA Isaac version user has access to
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /auth/login:
+    post:
+      summary: User login
+      description: Authenticates a user and returns session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    description: Authentication token
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /modules:
+    get:
+      summary: Get all modules
+      description: Retrieve a list of all textbook modules
+      parameters:
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+            default: en
+            description: Language code for content
+      responses:
+        '200':
+          description: List of modules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Module'
+
+  /modules/{moduleId}:
+    get:
+      summary: Get module by ID
+      description: Retrieve a specific module and its chapters
+      parameters:
+        - name: moduleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Module details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModuleWithChapters'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /chapters/{chapterId}:
+    get:
+      summary: Get chapter by ID
+      description: Retrieve a specific chapter with personalized content
+      parameters:
+        - name: chapterId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: skill_level
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [beginner, intermediate, advanced]
+            description: Override user's skill level for content personalization
+      responses:
+        '200':
+          description: Chapter content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chapter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /chat/sessions:
+    get:
+      summary: Get user's chat sessions
+      description: Retrieve a list of the user's chat sessions
+      responses:
+        '200':
+          description: List of chat sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatSession'
+      security:
+        - bearerAuth: []
+
+  /chat/sessions:
+    post:
+      summary: Create a new chat session
+      description: Start a new conversation with the AI assistant
+      responses:
+        '201':
+          description: Chat session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSession'
+      security:
+        - bearerAuth: []
+
+  /chat/sessions/{sessionId}/messages:
+    get:
+      summary: Get messages in a chat session
+      description: Retrieve all messages in a specific chat session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of messages in the session
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatMessage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+
+    post:
+      summary: Send a message in chat session
+      description: Send a message to the AI assistant and get a response
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: string
+                  description: The message content
+                context:
+                  type: object
+                  description: Context information (e.g., selected text)
+                  properties:
+                    selected_text:
+                      type: string
+                      description: Text that was selected when asking the question
+                    chapter_id:
+                      type: string
+                      format: uuid
+                      description: Chapter where the question originated
+      responses:
+        '201':
+          description: Message sent and response received
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    $ref: '#/components/schemas/ChatMessage'
+                  response:
+                    $ref: '#/components/schemas/ChatMessage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+
+  /translate:
+    post:
+      summary: Translate content to Urdu
+      description: Translate English content to Urdu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+                - target_language
+              properties:
+                content:
+                  type: string
+                  description: Content to translate
+                target_language:
+                  type: string
+                  enum: [ur]
+                  description: Target language code
+      responses:
+        '200':
+          description: Translated content
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  translated_content:
+                    type: string
+                    description: The translated content
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /progress:
+    get:
+      summary: Get user's learning progress
+      description: Retrieve the user's progress across all modules and chapters
+      responses:
+        '200':
+          description: User's progress
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  modules:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserModuleProgress'
+      security:
+        - bearerAuth: []
+
+  /progress/{chapterId}:
+    post:
+      summary: Update chapter progress
+      description: Update the user's progress for a specific chapter
+      parameters:
+        - name: chapterId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                progress_percentage:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                time_spent_seconds:
+                  type: integer
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: Progress updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProgress'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the user
+        email:
+          type: string
+          format: email
+          description: User's email address
+        name:
+          type: string
+          description: User's full name
+        skill_level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+          description: User's self-assessed skill level
+        hardware_profile:
+          type: object
+          description: User's hardware capabilities
+        language_preference:
+          type: string
+          default: 'en'
+          description: Preferred language code
+        created_at:
+          type: string
+          format: date-time
+          description: Account creation date
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update date
+
+    Module:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the module
+        title:
+          type: string
+          description: Module title
+        slug:
+          type: string
+          description: URL-friendly identifier
+        description:
+          type: string
+          description: Brief description of the module
+        order:
+          type: integer
+          description: Display order for modules
+        created_at:
+          type: string
+          format: date-time
+          description: Creation date
+
+    ModuleWithChapters:
+      allOf:
+        - $ref: '#/components/schemas/Module'
+        - type: object
+          properties:
+            chapters:
+              type: array
+              items:
+                $ref: '#/components/schemas/Chapter'
+
+    Chapter:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the chapter
+        module_id:
+          type: string
+          format: uuid
+          description: Reference to parent module
+        title:
+          type: string
+          description: Chapter title
+        slug:
+          type: string
+          description: URL-friendly identifier
+        content:
+          type: string
+          description: The chapter content in Markdown format
+        difficulty_level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+          description: Target skill level
+        hardware_requirements:
+          type: object
+          description: JSON object specifying required hardware/simulators
+        learning_objectives:
+          type: array
+          items:
+            type: string
+          description: Array of learning objectives for the chapter
+        order:
+          type: integer
+          description: Display order within the module
+        created_at:
+          type: string
+          format: date-time
+          description: Creation date
+
+    ChatSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the session
+        user_id:
+          type: string
+          format: uuid
+          description: Reference to the user
+        title:
+          type: string
+          description: Brief title for the conversation
+        created_at:
+          type: string
+          format: date-time
+          description: Session creation date
+        updated_at:
+          type: string
+          format: date-time
+          description: Last interaction date
+        is_active:
+          type: boolean
+          description: Whether the session is active
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the message
+        session_id:
+          type: string
+          format: uuid
+          description: Reference to the session
+        sender_type:
+          type: string
+          enum: [user, ai]
+          description: Who sent the message
+        content:
+          type: string
+          description: The message content
+        context:
+          type: object
+          description: Context information
+        created_at:
+          type: string
+          format: date-time
+          description: Message creation date
+
+    UserProgress:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the progress record
+        user_id:
+          type: string
+          format: uuid
+          description: Reference to the user
+        chapter_id:
+          type: string
+          format: uuid
+          description: Reference to the chapter
+        progress_percentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Completion percentage
+        time_spent_seconds:
+          type: integer
+          description: Time spent on the chapter in seconds
+        last_accessed_at:
+          type: string
+          format: date-time
+          description: When the chapter was last accessed
+        completed_at:
+          type: string
+          format: date-time
+          description: When the chapter was completed
+        notes:
+          type: string
+          description: User's personal notes on the chapter
+
+    UserModuleProgress:
+      type: object
+      properties:
+        module_id:
+          type: string
+          format: uuid
+          description: Reference to the module
+        module_title:
+          type: string
+          description: Title of the module
+        total_chapters:
+          type: integer
+          description: Total number of chapters in the module
+        completed_chapters:
+          type: integer
+          description: Number of completed chapters
+        progress_percentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Overall progress percentage for the module
+
+  responses:
+    BadRequest:
+      description: Bad request - invalid input
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                description: Error message
+              details:
+                type: object
+                description: Additional error details
+
+    Unauthorized:
+      description: Unauthorized - authentication required
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                description: Error message
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                description: Error message
+
+    Conflict:
+      description: Conflict - resource already exists
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                description: Error message
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
