@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git fetch --all --prune)",
+      "Bash(mkdir -p specs/1-textbook-spec)",
+      "Bash(mkdir -p frontend/src/components frontend/src/pages frontend/src/services)",
+      "Bash(cmd /c copy \"C:\\Users\\Taha Baig\\Desktop\\Book\\content\\modules\\01-ros2\\01_intro.md\" \"C:\\Users\\Taha Baig\\Desktop\\Book\\frontend\\docs\\module-1-ros2\\01-introduction.md\")",
+      "Bash(cmd /c copy \"C:\\Users\\Taha Baig\\Desktop\\Book\\content\\modules\\02-gazebo-unity\\01_intro.md\" \"C:\\Users\\Taha Baig\\Desktop\\Book\\frontend\\docs\\module-2-gazebo-unity\\01-introduction.md\")",
+      "Bash(cmd /c copy \"C:\\Users\\Taha Baig\\Desktop\\Book\\content\\modules\\02-gazebo-unity\\02_gazebo_setup.md\" \"C:\\Users\\Taha Baig\\Desktop\\Book\\frontend\\docs\\module-2-gazebo-unity\\02-gazebo-setup.md\")",
+      "Bash(cmd /c copy \"C:\\Users\\Taha Baig\\Desktop\\Book\\content\\modules\\03-nvidia-isaac\\03_isaac_ros.md\" \"C:\\Users\\Taha Baig\\Desktop\\Book\\frontend\\docs\\module-3-nvidia-isaac\\03-isaac-ros.md\")",
+      "Bash(cmd /c copy \"C:\\Users\\Taha Baig\\Desktop\\Book\\content\\modules\\03-nvidia-isaac\\04_isaac_lab.md\" \"C:\\Users\\Taha Baig\\Desktop\\Book\\frontend\\docs\\module-3-nvidia-isaac\\04-isaac-lab.md\")",
+      "Bash(cmd /c copy \"C:\\Users\\Taha Baig\\Desktop\\Book\\content\\modules\\04-vla\\02_architectures.md\" \"C:\\Users\\Taha Baig\\Desktop\\Book\\frontend\\docs\\module-4-vla\\02-architectures.md\")",
+      "Bash(cmd /c copy \"C:\\Users\\Taha Baig\\Desktop\\Book\\content\\modules\\05-autonomous-humanoid\\05_control.md\" \"C:\\Users\\Taha Baig\\Desktop\\Book\\frontend\\docs\\module-5-autonomous-humanoid\\05-control.md\")",
+      "Bash(dir:*)",
+      "Bash(findstr -i \"physical\")"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
